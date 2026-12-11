@@ -14,14 +14,12 @@ note workflows:
 
 ## Requirements
 
-- Neovim 0.11 or newer
+- Neovim 0.13 or newer
 - a clipboard provider for link-copy commands
-- Neovim 0.12 or newer for built-in wiki-link completion
+
+For Neovim 0.11 or 0.12, pin [v0.1.0](https://github.com/IlyasYOY/obs.nvim/releases/tag/v0.1.0).
 
 ## Installation
-
-Neovim 0.11 users should install the plugin with lazy.nvim or another plugin
-manager. Neovim's built-in `vim.pack` requires Neovim 0.12 or newer.
 
 Example installation with [folke/lazy.nvim](https://github.com/folke/lazy.nvim):
 
@@ -33,7 +31,7 @@ return {
 }
 ```
 
-Example installation with Neovim 0.12+'s built-in `vim.pack`:
+Example installation with Neovim's built-in `vim.pack`:
 
 ```lua
 vim.pack.add {
@@ -125,7 +123,7 @@ The most useful options are:
 | `journal.weekly_template_name` | `nil` | Template name used when creating weekly notes. |
 | `journal.date_glob` | `????-??-??` | Glob used to list daily journal notes. |
 | `journal.week_glob` | `????-W??` | Glob used to list weekly journal notes. |
-| `completion.enabled` | `true` on Neovim 0.12+ | Enables built-in wiki link completion for Markdown notes inside the vault. |
+| `completion.enabled` | `true` | Enables built-in wiki link completion for Markdown notes inside the vault. |
 | `completion.fuzzy` | `false` | Uses fuzzy matching and relevance ordering for note suggestions only. |
 
 Regular notes created with `:ObsNvimNewNote` use
@@ -134,8 +132,8 @@ Weekly notes use `journal.weekly_template_name`. The older
 `journal.template_name` option still works as a deprecated alias for the daily
 template.
 
-Wiki link completion requires Neovim 0.12 or newer and is enabled by default
-for Markdown notes inside the vault. It completes note names inside `[[...]]`
+Wiki link completion is enabled by default for Markdown notes inside the
+vault. It completes note names inside `[[...]]`
 with Neovim's built-in completion. Inside an existing link, candidates are
 bare note names. Completing a candidate replaces the entire note name,
 including text to the right of the cursor, while preserving the closing
@@ -220,9 +218,11 @@ Vim help is available with `:help obs.nvim`.
 ## Development
 
 Run `make check` for the canonical non-mutating lint, test, and Vim-help
-verification. Use `make test NVIM_VERSION=v0.11.7` and
-`make test NVIM_VERSION=v0.12.5` for the supported release lines; nightly is
-an additional compatibility probe.
+verification on the pinned Neovim 0.13.0 release. To run just tests, use
+`make test`; to select a spec, use `make test TEST_FILE=test/vault_spec.lua`.
+Specs use Neovim's [plugin test harness](https://neovim.io/doc/user/dev_test/#dev-test-plugin).
+The vendored [helper](https://github.com/neovim/neovim/blob/v0.13.0/contrib/plugin_test.mk)
+downloads test modules from the same tagged release into `.deps/`.
 
 ## License
 

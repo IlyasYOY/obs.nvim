@@ -228,6 +228,12 @@ end
 function M.check()
     vim.health.start "obs.nvim"
 
+    if vim.fn.has "nvim-0.13" == 0 then
+        error "Neovim 0.13 or newer is required"
+        return
+    end
+    ok "Neovim 0.13 or newer is available"
+
     local obs_loaded, obs = check_module("obs", "obs.nvim")
 
     check_function("vim.ui.select", vim.ui and vim.ui.select)

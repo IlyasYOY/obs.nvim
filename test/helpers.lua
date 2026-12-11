@@ -1,11 +1,25 @@
-local Path = require "obs.utils.path"
-local utils = require "obs.utils"
+local t = require "test.testutil"
 
 local M = {}
 
+local function root()
+    local source = debug.getinfo(1, "S").source:sub(2)
+    return vim.fn.fnamemodify(source, ":p:h:h")
+end
+
+function M.configure()
+    local repo = root()
+    if not vim.tbl_contains(vim.opt.runtimepath:get(), repo) then
+        vim.opt.runtimepath:prepend(repo)
+    end
+    vim.opt.shadafile = "NONE"
+    vim.opt.swapfile = false
+    vim.opt.undofile = false
+end
+
 local function test_work_path(name)
     local home = vim.env.OBS_TEST_WORK
-        or vim.fs.joinpath(vim.fn.getcwd(), ".test-work", "fixtures")
+        or vim.fs.joinpath(root(), ".test-work", "fixtures")
     vim.fn.mkdir(home, "p")
     return vim.fs.joinpath(home, name)
 end
@@ -16,9 +30,11 @@ end
 ---Creates empty file per test
 ---@return obs.utils.spec.Path
 function M.temp_file_fixture()
+    local Path = require "obs.utils.path"
+    local utils = require "obs.utils"
     local result = {}
 
-    before_each(function()
+    t.before_each(function()
         local tmp_file_name = test_work_path("lua-" .. utils.uuid())
         result.path = Path:new(tmp_file_name)
         if not result.path:touch() then
@@ -26,8 +42,10 @@ function M.temp_file_fixture()
         end
     end)
 
-    after_each(function()
-        result.path:rm()
+    t.after_each(function()
+        if result.path then
+            result.path:rm()
+        end
     end)
 
     return result
@@ -36,9 +54,11 @@ end
 --- Creates empty directory per test
 ---@return obs.utils.spec.Path
 function M.temp_dir_fixture()
+    local Path = require "obs.utils.path"
+    local utils = require "obs.utils"
     local result = {}
 
-    before_each(function()
+    t.before_each(function()
         local tmp_file_name = test_work_path("lua-" .. utils.uuid())
         result.path = Path:new(tmp_file_name)
         if not result.path:mkdir() then
@@ -46,8 +66,10 @@ function M.temp_dir_fixture()
         end
     end)
 
-    after_each(function()
-        result.path:rm()
+    t.after_each(function()
+        if result.path then
+            result.path:rm()
+        end
     end)
 
     return result
@@ -57,18 +79,19 @@ end
 ---@param list T[]
 ---@param size number
 function M.assert_list_size(list, size)
-    assert.are.equal(size, #list, "wrong number of etries")
+    t.eq(size, #list, "wrong number of entries")
 end
 
 ---@param file obs.utils.File
 ---@param name string?
 ---@param path string?
 function M.assert_file(file, name, path)
-    assert.are.equal(name, file:name(), "wrong file name")
-    assert.are.equal(path, file:path(), "wrong file path")
+    t.eq(name, file:name(), "wrong file name")
+    t.eq(path, file:path(), "wrong file path")
 end
 
-assert.list_size = M.assert_list_size
-assert.file = M.assert_file
+function M.assert_error(fn, expected)
+    t.matches(expected, t.pcall_err(fn), true)
+end
 
 return M

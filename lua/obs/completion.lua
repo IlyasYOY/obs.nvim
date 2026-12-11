@@ -4,7 +4,7 @@ local M = {}
 
 local augroup_name = "ObsNvimCompletion"
 local completefunc_name = "obs_nvim_completefunc"
-local minimum_version = "nvim-0.12"
+local minimum_version = "nvim-0.13"
 
 _G[completefunc_name] = function(findstart, base)
     return require("obs.completion").completefunc(findstart, base)

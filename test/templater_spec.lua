@@ -1,21 +1,23 @@
+local t = require "test.testutil"
+local spec_utils = require "test.helpers"
+spec_utils.configure()
 local Templater = require "obs.templater"
-local spec_utils = require "obs.utils.spec"
 
-describe("proccess files", function()
+t.describe("proccess files", function()
     local templater
     local temp_dir_data = spec_utils.temp_dir_fixture()
 
-    it("no files", function()
+    t.it("no files", function()
         templater = Templater:new {
             home = temp_dir_data.path:expand(),
         }
 
         local templates = templater:list_templates()
 
-        assert.list_size(templates, 0)
+        spec_utils.assert_list_size(templates, 0)
     end)
 
-    it("not md", function()
+    t.it("not md", function()
         local kitty_file = temp_dir_data.path / "kitty.a"
         local hello_file = temp_dir_data.path / "hello.txt"
         kitty_file:touch {}
@@ -27,10 +29,10 @@ describe("proccess files", function()
 
         local templates = templater:list_templates()
 
-        assert.list_size(templates, 0)
+        spec_utils.assert_list_size(templates, 0)
     end)
 
-    it("md", function()
+    t.it("md", function()
         local kitty_file = temp_dir_data.path / "kitty.md"
         local hello_file = temp_dir_data.path / "hello.md"
         kitty_file:touch {}
@@ -42,10 +44,10 @@ describe("proccess files", function()
 
         local templates = templater:list_templates()
 
-        assert.list_size(templates, 2)
+        spec_utils.assert_list_size(templates, 2)
     end)
 
-    it("entry structure", function()
+    t.it("entry structure", function()
         local kitty_file = temp_dir_data.path / "kitty.md"
         kitty_file:touch {}
 
@@ -55,35 +57,39 @@ describe("proccess files", function()
 
         local templates = templater:list_templates()
 
-        assert.list_size(templates, 1)
-        assert.file(templates[1], "kitty", vim.fn.resolve(kitty_file:expand()))
+        spec_utils.assert_list_size(templates, 1)
+        spec_utils.assert_file(
+            templates[1],
+            "kitty",
+            vim.fn.resolve(kitty_file:expand())
+        )
     end)
 end)
 
-describe("process string", function()
+t.describe("process string", function()
     local templater
     local template
     local result
 
-    it("empty string", function()
+    t.it("empty string", function()
         template = ""
         templater = Templater:new {}
 
         result = templater:_process_for_current_buffer(template)
 
-        assert.are.equal("", result)
+        t.eq("", result)
     end)
 
-    it("templates present", function()
+    t.it("templates present", function()
         template = "Simple template with {{date}}"
         templater = Templater:new()
 
         result = templater:_process_for_current_buffer(template)
 
-        assert.are_not.equal(template, result, "string was not templated")
+        t.neq(template, result, "string was not templated")
     end)
 
-    it("templates work", function()
+    t.it("templates work", function()
         template = "Simple template with {{date}}"
         templater = Templater:new {}
         templater:add_var_provider("date", function()
@@ -92,14 +98,14 @@ describe("process string", function()
 
         result = templater:_process_for_current_buffer(template)
 
-        assert.are.equal(
+        t.eq(
             "Simple template with 2022-12-31",
             result,
             "tempate processing is wrong"
         )
     end)
 
-    it("preserves percent signs from providers", function()
+    t.it("preserves percent signs from providers", function()
         template = "Simple template with {{status}}"
         templater = Templater:new {}
         templater:add_var_provider("status", function()
@@ -108,10 +114,10 @@ describe("process string", function()
 
         result = templater:_process_for_current_buffer(template)
 
-        assert.are.equal("Simple template with 100% done", result)
+        t.eq("Simple template with 100% done", result)
     end)
 
-    it("multiple work complex case", function()
+    t.it("multiple work complex case", function()
         template = "Simple template with {{date}} {{title}}"
         templater = Templater:new {}
         templater:add_var_provider("date", function()
@@ -123,14 +129,14 @@ describe("process string", function()
 
         result = templater:_process_for_current_buffer(template)
 
-        assert.are.equal(
+        t.eq(
             "Simple template with 2022-12-31 Cool Title",
             result,
             "templates were not resolved"
         )
     end)
 
-    it("templates may be overriden", function()
+    t.it("templates may be overriden", function()
         template = "Simple template with {{date}}"
         templater = Templater:new {}
         templater:add_var_provider("date", function()
@@ -142,7 +148,7 @@ describe("process string", function()
 
         result = templater:_process_for_current_buffer(template)
 
-        assert.are.equal(
+        t.eq(
             "Simple template with 2022-12-30",
             result,
             "template was not overriden"
@@ -151,7 +157,7 @@ describe("process string", function()
 
     --  Tests of users extra_providers
 
-    it("can be initialized with extra_providers in opts", function()
+    t.it("can be initialized with extra_providers in opts", function()
         local custom_templater = Templater:new {
             home = ".",
             extra_providers = {
@@ -167,14 +173,14 @@ describe("process string", function()
         local processed =
             custom_templater:process { template = "Value: {{callme}}" }
 
-        assert.are.equal(
+        t.eq(
             "Value: custom_val",
             processed,
             "extra_providers from opts were not registered"
         )
     end)
 
-    it(
+    t.it(
         "does not call provider function if tag is not in template (lazy evaluation)",
         function()
             local call_count = 0
@@ -191,24 +197,20 @@ describe("process string", function()
                 },
             }
             local _ = custom_templater:process { template = "No tags here" }
-            assert.are.equal(
-                0,
-                call_count,
-                "Provider function was called unexpectedly"
-            )
+            t.eq(0, call_count, "Provider function was called unexpectedly")
 
             local processed =
                 custom_templater:process { template = "Tag: {{callme}}" }
-            assert.are.equal(
+            t.eq(
                 1,
                 call_count,
                 "Provider function should be called exactly once"
             )
-            assert.are.equal("Tag: input", processed)
+            t.eq("Tag: input", processed)
         end
     )
 
-    it(
+    t.it(
         "calls provider only once for multiple occurrences of the same tag",
         function()
             local call_count = 0
@@ -229,8 +231,8 @@ describe("process string", function()
             local processed =
                 custom_templater:process { template = repeated_template }
 
-            assert.are.equal("val val val", processed)
-            assert.are.equal(
+            t.eq("val val val", processed)
+            t.eq(
                 1,
                 call_count,
                 "Provider should be called exactly once for all occurrences"

@@ -1,7 +1,9 @@
+local t = require "test.testutil"
+local spec = require "test.helpers"
+spec.configure()
 local Path = require "obs.utils.path"
 local health = require "obs.health"
 local obs = require "obs"
-local spec = require "obs.utils.spec"
 local utils = require "obs.utils"
 
 local function capture_health()
@@ -32,17 +34,18 @@ local function has_report(reports, level, message)
 end
 
 local function assert_report(reports, level, message)
-    assert.is_true(
+    t.eq(
+        true,
         has_report(reports, level, message),
         "expected " .. level .. " report containing '" .. message .. "'"
     )
 end
 
-describe("health", function()
+t.describe("health", function()
     local original_health
     local reports
 
-    before_each(function()
+    t.before_each(function()
         local captured_health
         captured_health, reports = capture_health()
         original_health = vim.health
@@ -50,25 +53,41 @@ describe("health", function()
         obs.vault = nil
     end)
 
-    after_each(function()
+    t.after_each(function()
         vim.health = original_health
         obs.vault = nil
     end)
 
-    it("warns when setup was not called", function()
+    t.it("warns when setup was not called", function()
         health.check()
 
         assert_report(reports, "start", "obs.nvim")
+        assert_report(reports, "ok", "Neovim 0.13 or newer is available")
         assert_report(reports, "ok", "obs.nvim is available")
         assert_report(reports, "warn", "obs.setup() has not been called")
     end)
 
-    describe("configured vault", function()
+    t.it("reports the minimum for older Neovim versions", function()
+        local original_has = vim.fn.has
+        vim.fn.has = function(feature)
+            if feature == "nvim-0.13" then
+                return 0
+            end
+            return original_has(feature)
+        end
+        local ok, err = pcall(health.check)
+        vim.fn.has = original_has
+        assert(ok, err)
+
+        assert_report(reports, "error", "Neovim 0.13 or newer is required")
+    end)
+
+    t.describe("configured vault", function()
         local vault_home = spec.temp_dir_fixture()
         local templates_home = spec.temp_dir_fixture()
         local journal_home = spec.temp_dir_fixture()
 
-        it("reports vault, template, and journal details", function()
+        t.it("reports vault, template, and journal details", function()
             local note = vault_home.path / "note.md"
             local daily_template = templates_home.path / "daily.md"
             local note_template = templates_home.path / "note.md"
@@ -119,7 +138,7 @@ describe("health", function()
             assert_report(reports, "info", "Weekly notes: 1")
         end)
 
-        it("warns for missing template and journal directories", function()
+        t.it("warns for missing template and journal directories", function()
             local templates_path = (
                 vault_home.path / ("missing-templates-" .. utils.uuid())
             )
@@ -143,7 +162,7 @@ describe("health", function()
             assert_report(reports, "warn", "Journal directory does not exist")
         end)
 
-        it("warns for configured templates that are not available", function()
+        t.it("warns for configured templates that are not available", function()
             (templates_home.path / "other.md"):touch {}
 
             obs.setup {
@@ -166,7 +185,7 @@ describe("health", function()
             assert_report(reports, "warn", "Weekly template is missing: weekly")
         end)
 
-        it("limits long template lists", function()
+        t.it("limits long template lists", function()
             for index = 1, 21 do
                 local name = string.format("template-%02d.md", index)
                 local template = templates_home.path / name
@@ -189,7 +208,7 @@ describe("health", function()
         end)
     end)
 
-    it("errors when the configured vault path does not exist", function()
+    t.it("errors when the configured vault path does not exist", function()
         local vault_path = Path:new("/tmp/lua-" .. utils.uuid())
 
         obs.setup {

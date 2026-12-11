@@ -57,7 +57,7 @@ jobs:
           version: 2.5.2
           args: false
       - name: Check
-        run: make check NVIM_VERSION=v0.11.7
+        run: make check NVIM_VERSION=v0.13.0
       - name: Compute next version
         id: version
         shell: bash
