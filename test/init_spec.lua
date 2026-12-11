@@ -1,17 +1,19 @@
+local t = require "test.testutil"
+require("test.helpers").configure()
 local Calendar = require "obs.calendar"
 local obs = require "obs"
 
-describe("commands", function()
+t.describe("commands", function()
     local original_notify = vim.notify
     local original_calendar_open = Calendar.open
 
-    after_each(function()
+    t.after_each(function()
         obs.vault = nil
         Calendar.open = original_calendar_open
         vim.notify = original_notify
     end)
 
-    describe("link navigation commands", function()
+    t.describe("link navigation commands", function()
         local function link_calls()
             local calls = {}
             obs.vault = {
@@ -28,29 +30,29 @@ describe("commands", function()
             return calls
         end
 
-        it(
+        t.it(
             "registers next and previous commands with count and bang",
             function()
                 local commands = vim.api.nvim_get_commands {}
                 local next_command = commands.ObsNvimNextLink
                 local prev_command = commands.ObsNvimPrevLink
 
-                assert.are.equal("0", next_command.nargs)
-                assert.are.equal("0", next_command.count)
-                assert.is_true(next_command.bang)
+                t.eq("0", next_command.nargs)
+                t.eq("0", next_command.count)
+                t.eq(true, next_command.bang)
 
-                assert.are.equal("0", prev_command.nargs)
-                assert.are.equal("0", prev_command.count)
-                assert.is_true(prev_command.bang)
+                t.eq("0", prev_command.nargs)
+                t.eq("0", prev_command.count)
+                t.eq(true, prev_command.bang)
             end
         )
 
-        it("moves one link forward by default", function()
+        t.it("moves one link forward by default", function()
             local calls = link_calls()
 
             vim.cmd "ObsNvimNextLink"
 
-            assert.same({
+            t.eq({
                 {
                     count = 1,
                     include_markdown = false,
@@ -58,12 +60,12 @@ describe("commands", function()
             }, calls)
         end)
 
-        it("passes prefixed count forward", function()
+        t.it("passes prefixed count forward", function()
             local calls = link_calls()
 
             vim.cmd "3ObsNvimNextLink"
 
-            assert.same({
+            t.eq({
                 {
                     count = 3,
                     include_markdown = false,
@@ -71,12 +73,12 @@ describe("commands", function()
             }, calls)
         end)
 
-        it("moves one link backward by default", function()
+        t.it("moves one link backward by default", function()
             local calls = link_calls()
 
             vim.cmd "ObsNvimPrevLink"
 
-            assert.same({
+            t.eq({
                 {
                     count = -1,
                     include_markdown = false,
@@ -84,12 +86,12 @@ describe("commands", function()
             }, calls)
         end)
 
-        it("passes prefixed count backward", function()
+        t.it("passes prefixed count backward", function()
             local calls = link_calls()
 
             vim.cmd "3ObsNvimPrevLink"
 
-            assert.same({
+            t.eq({
                 {
                     count = -3,
                     include_markdown = false,
@@ -97,13 +99,13 @@ describe("commands", function()
             }, calls)
         end)
 
-        it("passes bang for both directions", function()
+        t.it("passes bang for both directions", function()
             local calls = link_calls()
 
             vim.cmd "ObsNvimNextLink!"
             vim.cmd "ObsNvimPrevLink!"
 
-            assert.same({
+            t.eq({
                 {
                     count = 1,
                     include_markdown = true,
@@ -116,8 +118,8 @@ describe("commands", function()
         end)
     end)
 
-    describe("ObsNvimTags", function()
-        it("finds tags through the vault", function()
+    t.describe("ObsNvimTags", function()
+        t.it("finds tags through the vault", function()
             local called = false
             obs.vault = {
                 find_tags = function()
@@ -127,18 +129,18 @@ describe("commands", function()
 
             vim.cmd "ObsNvimTags"
 
-            assert.is_true(called)
+            t.eq(true, called)
         end)
     end)
 
-    describe("ObsNvimTag", function()
-        it("accepts optional tag argument", function()
+    t.describe("ObsNvimTag", function()
+        t.it("accepts optional tag argument", function()
             local command = vim.api.nvim_get_commands({}).ObsNvimTag
 
-            assert.are.equal("?", command.nargs)
+            t.eq("?", command.nargs)
         end)
 
-        it("finds tag under cursor without arguments", function()
+        t.it("finds tag under cursor without arguments", function()
             local called = false
             obs.vault = {
                 run_if_note = function(_, callback)
@@ -151,10 +153,10 @@ describe("commands", function()
 
             vim.cmd "ObsNvimTag"
 
-            assert.is_true(called)
+            t.eq(true, called)
         end)
 
-        it("finds provided tag argument", function()
+        t.it("finds provided tag argument", function()
             local received_tag
             obs.vault = {
                 find_tag = function(_, tag)
@@ -164,10 +166,10 @@ describe("commands", function()
 
             vim.cmd "ObsNvimTag #work"
 
-            assert.are.equal("#work", received_tag)
+            t.eq("#work", received_tag)
         end)
 
-        it("completes tags through the vault", function()
+        t.it("completes tags through the vault", function()
             local received_prefix
             obs.vault = {
                 complete_tags = function(_, prefix)
@@ -178,31 +180,31 @@ describe("commands", function()
 
             local result = vim.fn.getcompletion("ObsNvimTag #w", "cmdline")
 
-            assert.are.equal("#w", received_prefix)
-            assert.same({ "#work" }, result)
+            t.eq("#w", received_prefix)
+            t.eq({ "#work" }, result)
         end)
     end)
 
-    describe("ObsNvimDailyNote", function()
-        it("accepts optional arguments", function()
+    t.describe("ObsNvimDailyNote", function()
+        t.it("accepts optional arguments", function()
             local command = vim.api.nvim_get_commands({}).ObsNvimDailyNote
 
-            assert.are.equal("*", command.nargs)
+            t.eq("*", command.nargs)
         end)
 
-        it("accepts count", function()
+        t.it("accepts count", function()
             local command = vim.api.nvim_get_commands({}).ObsNvimDailyNote
 
-            assert.are.equal("0", command.count)
+            t.eq("0", command.count)
         end)
 
-        it("accepts bang", function()
+        t.it("accepts bang", function()
             local command = vim.api.nvim_get_commands({}).ObsNvimDailyNote
 
-            assert.is_true(command.bang)
+            t.eq(true, command.bang)
         end)
 
-        it("completes daily dates through the vault", function()
+        t.it("completes daily dates through the vault", function()
             local received_prefix
             obs.vault = {
                 complete_daily_dates = function(_, prefix)
@@ -214,11 +216,11 @@ describe("commands", function()
             local result =
                 vim.fn.getcompletion("ObsNvimDailyNote 2024-02", "cmdline")
 
-            assert.are.equal("2024-02", received_prefix)
-            assert.same({ "2024-02-14" }, result)
+            t.eq("2024-02", received_prefix)
+            t.eq({ "2024-02-14" }, result)
         end)
 
-        it("opens today's daily note without arguments", function()
+        t.it("opens today's daily note without arguments", function()
             local received_query
             obs.vault = {
                 open_daily = function(_, date_query)
@@ -228,10 +230,10 @@ describe("commands", function()
 
             vim.cmd "ObsNvimDailyNote"
 
-            assert.are.equal("", received_query)
+            t.eq("", received_query)
         end)
 
-        it("passes exact date text to the vault", function()
+        t.it("passes exact date text to the vault", function()
             local received_query
             obs.vault = {
                 open_daily = function(_, date_query)
@@ -241,10 +243,10 @@ describe("commands", function()
 
             vim.cmd "ObsNvimDailyNote 2024-02-14"
 
-            assert.are.equal("2024-02-14", received_query)
+            t.eq("2024-02-14", received_query)
         end)
 
-        it("passes relative date text to the vault", function()
+        t.it("passes relative date text to the vault", function()
             local received_query
             obs.vault = {
                 open_daily = function(_, date_query)
@@ -254,10 +256,10 @@ describe("commands", function()
 
             vim.cmd "ObsNvimDailyNote 2 days ago"
 
-            assert.are.equal("2 days ago", received_query)
+            t.eq("2 days ago", received_query)
         end)
 
-        it("passes prefixed count as future day query", function()
+        t.it("passes prefixed count as future day query", function()
             local received_query
             obs.vault = {
                 open_daily = function(_, date_query)
@@ -267,10 +269,10 @@ describe("commands", function()
 
             vim.cmd "10ObsNvimDailyNote"
 
-            assert.are.equal("in 10 days", received_query)
+            t.eq("in 10 days", received_query)
         end)
 
-        it("passes argument count as future day query", function()
+        t.it("passes argument count as future day query", function()
             local received_query
             obs.vault = {
                 open_daily = function(_, date_query)
@@ -280,10 +282,10 @@ describe("commands", function()
 
             vim.cmd "ObsNvimDailyNote 10"
 
-            assert.are.equal("in 10 days", received_query)
+            t.eq("in 10 days", received_query)
         end)
 
-        it("opens calendar for bang without arguments", function()
+        t.it("opens calendar for bang without arguments", function()
             local received_vault
             local received_query
             local received_base
@@ -300,12 +302,12 @@ describe("commands", function()
 
             vim.cmd "ObsNvimDailyNote!"
 
-            assert.are.equal(obs.vault, received_vault)
-            assert.are.equal("", received_query)
-            assert.is_nil(received_base)
+            t.eq(obs.vault, received_vault)
+            t.eq("", received_query)
+            t.eq(nil, received_base)
         end)
 
-        it("opens calendar focused on exact date text", function()
+        t.it("opens calendar focused on exact date text", function()
             local received_query
             obs.vault = {
                 current_buffer_daily_date = function()
@@ -318,10 +320,10 @@ describe("commands", function()
 
             vim.cmd "ObsNvimDailyNote! 2024-02-14"
 
-            assert.are.equal("2024-02-14", received_query)
+            t.eq("2024-02-14", received_query)
         end)
 
-        it("opens calendar focused on count date", function()
+        t.it("opens calendar focused on count date", function()
             local received_query
             obs.vault = {
                 current_buffer_daily_date = function()
@@ -334,10 +336,10 @@ describe("commands", function()
 
             vim.cmd "10ObsNvimDailyNote!"
 
-            assert.are.equal("in 10 days", received_query)
+            t.eq("in 10 days", received_query)
         end)
 
-        it("anchors calendar on the current buffer daily date", function()
+        t.it("anchors calendar on the current buffer daily date", function()
             local received_query
             local received_base
             obs.vault = {
@@ -352,11 +354,11 @@ describe("commands", function()
 
             vim.cmd "10ObsNvimDailyNote!"
 
-            assert.are.equal("in 10 days", received_query)
-            assert.are.equal("2024-02-14", received_base)
+            t.eq("in 10 days", received_query)
+            t.eq("2024-02-14", received_base)
         end)
 
-        it(
+        t.it(
             "warns and skips opening when count is combined with date text",
             function()
                 local opened = false
@@ -378,8 +380,8 @@ describe("commands", function()
                 vim.cmd "ObsNvimDailyNote 10 today"
                 vim.cmd "ObsNvimDailyNote 10 tomorrow"
 
-                assert.is_false(opened)
-                assert.same({
+                t.eq(false, opened)
+                t.eq({
                     {
                         level = vim.log.levels.WARN,
                         message = "ObsNvimDailyNote: use either a count or a date, not both.",
@@ -400,7 +402,7 @@ describe("commands", function()
             end
         )
 
-        it(
+        t.it(
             "warns and skips calendar when prefixed count is combined with date text",
             function()
                 local opened = false
@@ -419,8 +421,8 @@ describe("commands", function()
                 vim.cmd "10ObsNvimDailyNote! 2024-02-14"
                 vim.cmd "ObsNvimDailyNote! 10 today"
 
-                assert.is_false(opened)
-                assert.same({
+                t.eq(false, opened)
+                t.eq({
                     {
                         level = vim.log.levels.WARN,
                         message = "ObsNvimDailyNote: use either a count or a date, not both.",

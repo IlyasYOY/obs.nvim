@@ -15,7 +15,7 @@ INTRODUCTION                                                       *obs-intro*
 
 obs.nvim manages a local Markdown vault from Neovim. It provides wiki-link,
 journal, template, tag, backlink, rename, move, and link-copy workflows.
-Neovim 0.11 or newer is required. Wiki-link completion requires Neovim 0.12.
+Neovim 0.13 or newer is required.
 
 ===============================================================================
 SETUP                                                               *obs-setup*
@@ -90,8 +90,8 @@ COMMANDS                                                         *obs-commands*
 ===============================================================================
 COMPLETION                                                     *obs-completion*
 
-On Neovim 0.12+, built-in completion is enabled for Markdown buffers in the
-vault. Use CTRL-X CTRL-U inside [[...]], or configure
+Built-in completion is enabled for Markdown buffers in the vault. Use
+CTRL-X CTRL-U inside [[...]], or configure
 completion = { enabled = false } to opt out. obs.nvim does not replace
 'omnifunc' or enable 'autocomplete'. Inside an existing link, candidates are
 bare note names. Completing one replaces the entire note name, including text

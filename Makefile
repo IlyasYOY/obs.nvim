@@ -3,14 +3,17 @@
 STYLUA ?= stylua
 LUACHECK ?= luacheck
 NVIM ?= nvim
-NVIM_VERSION ?=
+NVIM_VERSION ?= v0.13.0
 DEPDIR ?= .test-deps
 CURL ?= curl -fL --retry 5 --retry-delay 5 --retry-connrefused --create-dirs
 TEST_HOME ?= $(CURDIR)/.test-home
 TEST_WORK ?= $(CURDIR)/.test-work
 TEST_HELP_DIR := $(TEST_WORK)/help/doc
 TEST_ENV := OBS_TEST_HOME=$(TEST_HOME) OBS_TEST_WORK=$(TEST_WORK)/fixtures XDG_CONFIG_HOME=$(TEST_HOME)/config XDG_DATA_HOME=$(TEST_HOME)/data XDG_CACHE_HOME=$(TEST_HOME)/cache XDG_STATE_HOME=$(TEST_HOME)/state NVIM_LOG_FILE=$(TEST_WORK)/nvim.log
-LUA_FILES := lua tests
+LUA_FILES := lua test
+TEST_FILE ?= test
+TEST_FILTER ?=
+NVIM_TEST_VERSION := v0.13.0
 DOC_FILE := doc/obs.txt
 
 ifeq ($(shell uname -s),Darwin)
@@ -42,8 +45,8 @@ all: help
 help:
 	@printf '%s\n' \
 		'obs.nvim development targets:' \
-		'  make test          Run the headless test suite' \
-		'  make test-verbose  Run tests with successful cases shown' \
+		'  make test          Run the Neovim test suite' \
+		'  make test-verbose  Alias for the verbose Neovim test suite' \
 		'  make format        Format Lua sources with StyLua' \
 		'  make lint          Run Luacheck and StyLua checks' \
 		'  make help-check    Verify the tracked Vim help tags' \
@@ -64,11 +67,12 @@ endif
 
 test: $(TEST_NVIM_DEPS)
 	@mkdir -p $(TEST_WORK)
-	@$(TEST_ENV) $(TEST_NVIM) --headless --noplugin -i NONE -n -u tests/minimal_init.lua -c "lua require('tests.runner').run()" -c qa
+	@version="$$("$(TEST_NVIM)" --version | head -n 1)"; printf '%s\n' "$$version"; test "$$version" = "NVIM $(NVIM_TEST_VERSION)" || { echo 'Expected Neovim $(NVIM_TEST_VERSION); match the runner pin before testing'; exit 1; }
+	$(TEST_ENV) $(MAKE) -f mk/neovim-plugin-test.mk test \
+		NVIM_PRG="$$(command -v "$(TEST_NVIM)")" NVIM_TEST_VERSION="$(NVIM_TEST_VERSION)" \
+		TEST_FILE="$(TEST_FILE)" TEST_FILTER="$(TEST_FILTER)"
 
-test-verbose: $(TEST_NVIM_DEPS)
-	@mkdir -p $(TEST_WORK)
-	@$(TEST_ENV) $(TEST_NVIM) --headless --noplugin -i NONE -n -u tests/minimal_init.lua -c "lua require('tests.runner').run({ verbose = true })" -c qa
+test-verbose: test
 
 format:
 	$(STYLUA) $(LUA_FILES)
@@ -97,4 +101,4 @@ help-check: $(TEST_NVIM_DEPS)
 check: lint test help-check
 
 clean:
-	rm -rf $(DEPDIR) $(TEST_HOME) $(TEST_WORK)
+	rm -rf $(DEPDIR) $(TEST_HOME) $(TEST_WORK) .deps

@@ -1,5 +1,7 @@
+local t = require "test.testutil"
+local spec = require "test.helpers"
+spec.configure()
 local Vault = require "obs.vault"
-local spec = require "obs.utils.spec"
 local File = require "obs.utils.file"
 local Path = require "obs.utils.path"
 local utils = require "obs.utils"
@@ -9,7 +11,7 @@ local function vault_fixture()
 
     local vault_home = spec.temp_dir_fixture()
 
-    before_each(function()
+    t.before_each(function()
         result.vault = Vault:new {
             vault_home = vault_home.path:expand(),
             time_provider = function()
@@ -36,7 +38,7 @@ local function vault_fixture()
     return result
 end
 
-describe("new note", function()
+t.describe("new note", function()
     local state = vault_fixture()
     local common_time = 1675255557
     local common_name = "2023-02-01-" .. common_time
@@ -70,7 +72,7 @@ describe("new note", function()
         }
     end
 
-    it("for correct note", function()
+    t.it("for correct note", function()
         state.time_mock = common_time
 
         local file = state.vault:create_note "cool note"
@@ -79,14 +81,14 @@ describe("new note", function()
         local expected_filename = expected_name .. ".md"
 
         assert(file)
-        assert.file(
+        spec.assert_file(
             file,
             expected_name,
             vim.fn.resolve((state.home / expected_filename):expand())
         )
     end)
 
-    it("for existing note", function()
+    t.it("for existing note", function()
         state.time_mock = common_time
         common_filepath():touch()
 
@@ -95,39 +97,39 @@ describe("new note", function()
         assert(file == nil, "file should not be overriten")
     end)
 
-    it("creates empty file when note template is not configured", function()
+    t.it("creates empty file when note template is not configured", function()
         state.time_mock = common_time
 
         local file = state.vault:create_note "cool note"
 
-        assert.are.equal("", file:read())
+        t.eq("", file:read())
     end)
 
-    it("creates note with matching template", function()
+    t.it("creates note with matching template", function()
         state.time_mock = common_time
         configure_note_template "Title: {{title}}\nFilename: {{filename}}"
 
         local file = state.vault:create_note "cool note"
 
-        assert.are.equal(
+        t.eq(
             "Title: 2023-02-01-cool note\nFilename: 2023-02-01-cool note.md",
             file:read()
         )
     end)
 
-    it("creates unnamed note with matching template", function()
+    t.it("creates unnamed note with matching template", function()
         state.time_mock = common_time
         configure_note_template "Title: {{title}}\nFilename: {{filename}}"
 
         local file = state.vault:create_note ""
 
-        assert.are.equal(
+        t.eq(
             "Title: 2023-02-01-1675255557\nFilename: 2023-02-01-1675255557.md",
             file:read()
         )
     end)
 
-    it("does not overwrite existing note with configured template", function()
+    t.it("does not overwrite existing note with configured template", function()
         state.time_mock = common_time
         local existing_note = state.home / "2023-02-01-cool note.md"
         existing_note:write("existing content", "w")
@@ -135,30 +137,30 @@ describe("new note", function()
 
         local file = state.vault:create_note "cool note"
 
-        assert.is_nil(file)
-        assert.are.equal("existing content", existing_note:read())
+        t.eq(nil, file)
+        t.eq("existing content", existing_note:read())
     end)
 
-    it("for nil name", function()
+    t.it("for nil name", function()
         state.time_mock = common_time
 
         local file = state.vault:create_note(nil)
 
         assert(file)
-        assert.file(
+        spec.assert_file(
             file,
             common_name,
             vim.fn.resolve(common_filepath():expand())
         )
     end)
 
-    it("for '' name", function()
+    t.it("for '' name", function()
         state.time_mock = common_time
 
         local file = state.vault:create_note ""
 
         assert(file)
-        assert.file(
+        spec.assert_file(
             file,
             common_name,
             vim.fn.resolve(common_filepath():expand())
@@ -166,16 +168,16 @@ describe("new note", function()
     end)
 end)
 
-describe("daily note completion", function()
+t.describe("daily note completion", function()
     local state = vault_fixture()
 
-    it("parses daily date queries", function()
+    t.it("parses daily date queries", function()
         local result = state.vault:parse_daily_date "2024-02-14"
 
-        assert.are.equal("2024-02-14", result)
+        t.eq("2024-02-14", result)
     end)
 
-    it("lists existing daily dates", function()
+    t.it("lists existing daily dates", function()
         local first_note = state.home / "diary" / "2024-02-14.md"
         local second_note = state.home / "diary" / "2024-02-15.md"
         first_note:touch {}
@@ -183,10 +185,10 @@ describe("daily note completion", function()
 
         local result = state.vault:list_daily_dates()
 
-        assert.same({ "2024-02-14", "2024-02-15" }, result)
+        t.eq({ "2024-02-14", "2024-02-15" }, result)
     end)
 
-    it("completes existing daily dates", function()
+    t.it("completes existing daily dates", function()
         local first_note = state.home / "diary" / "2024-02-14.md"
         local second_note = state.home / "diary" / "2024-02-15.md"
         local third_note = state.home / "diary" / "2024-03-01.md"
@@ -196,14 +198,14 @@ describe("daily note completion", function()
 
         local result = state.vault:complete_daily_dates "2024-02"
 
-        assert.same({ "2024-02-14", "2024-02-15" }, result)
+        t.eq({ "2024-02-14", "2024-02-15" }, result)
     end)
 end)
 
-describe("weekly note", function()
+t.describe("weekly note", function()
     local state = vault_fixture()
 
-    it("opens specific weekly note through journal", function()
+    t.it("opens specific weekly note through journal", function()
         local received_week
         state.vault._journal = {
             open_weekly_for = function(_, week)
@@ -213,10 +215,10 @@ describe("weekly note", function()
 
         state.vault:open_weekly_for "2024-W07"
 
-        assert.are.equal("2024-W07", received_week)
+        t.eq("2024-W07", received_week)
     end)
 
-    it("lists existing weekly dates", function()
+    t.it("lists existing weekly dates", function()
         local first_note = state.home / "diary" / "2024-W05.md"
         local second_note = state.home / "diary" / "2024-W01.md"
         first_note:touch {}
@@ -224,32 +226,32 @@ describe("weekly note", function()
 
         local result = state.vault:list_weekly_dates()
 
-        assert.same({ "2024-W01", "2024-W05" }, result)
+        t.eq({ "2024-W01", "2024-W05" }, result)
     end)
 end)
 
-describe("find backlinks", function()
+t.describe("find backlinks", function()
     local state = vault_fixture()
 
-    it("no note", function()
+    t.it("no note", function()
         local note = (state.home / "note.md")
         note:touch()
 
         local backlinks = state.vault:list_backlinks "note1"
 
-        assert.list_size(backlinks, 0)
+        spec.assert_list_size(backlinks, 0)
     end)
 
-    it("no backlinks", function()
+    t.it("no backlinks", function()
         local note = (state.home / "note.md")
         note:touch()
 
         local backlinks = state.vault:list_backlinks "note"
 
-        assert.list_size(backlinks, 0)
+        spec.assert_list_size(backlinks, 0)
     end)
 
-    it("one backlink", function()
+    t.it("one backlink", function()
         ---@type obs.utils.Path
         local note1 = (state.home / "note1.md")
         note1:touch()
@@ -260,11 +262,11 @@ describe("find backlinks", function()
 
         local backlinks = state.vault:list_backlinks "note"
 
-        assert.list_size(backlinks, 1)
-        assert.file(backlinks[1], "note1", vim.fn.resolve(note1:expand()))
+        spec.assert_list_size(backlinks, 1)
+        spec.assert_file(backlinks[1], "note1", vim.fn.resolve(note1:expand()))
     end)
 
-    it("multiple backlink", function()
+    t.it("multiple backlink", function()
         ---@type obs.utils.Path
         local note1 = (state.home / "note1.md")
         note1:touch()
@@ -280,10 +282,10 @@ describe("find backlinks", function()
 
         local backlinks = state.vault:list_backlinks "note"
 
-        assert.list_size(backlinks, 2)
+        spec.assert_list_size(backlinks, 2)
     end)
 
-    it("multiple links per file backlink", function()
+    t.it("multiple links per file backlink", function()
         ---@type obs.utils.Path
         local note1 = (state.home / "note1.md")
         note1:touch()
@@ -297,20 +299,20 @@ describe("find backlinks", function()
 
         local backlinks = state.vault:list_backlinks "note"
 
-        assert.list_size(backlinks, 1)
+        spec.assert_list_size(backlinks, 1)
     end)
 end)
 
-describe("list", function()
+t.describe("list", function()
     local state = vault_fixture()
 
-    it("no items", function()
+    t.it("no items", function()
         local notes = state.vault:list_notes()
 
-        assert.list_size(notes, 0)
+        spec.assert_list_size(notes, 0)
     end)
 
-    it("list item", function()
+    t.it("list item", function()
         local file = (state.home / "note1.md")
         file:touch()
 
@@ -318,10 +320,10 @@ describe("list", function()
 
         local note = notes[#notes]
 
-        assert.file(note, "note1", vim.fn.resolve(file:expand()))
+        spec.assert_file(note, "note1", vim.fn.resolve(file:expand()))
     end)
 
-    it("md items", function()
+    t.it("md items", function()
         local file0 = (state.home / "note1.md")
         local file1 = (state.home / "note2.md")
         file0:touch()
@@ -329,10 +331,10 @@ describe("list", function()
 
         local notes = state.vault:list_notes()
 
-        assert.list_size(notes, 2)
+        spec.assert_list_size(notes, 2)
     end)
 
-    it("nested md items", function()
+    t.it("nested md items", function()
         local nested_dir = state.home / "dir"
         nested_dir:mkdir()
 
@@ -344,10 +346,10 @@ describe("list", function()
 
         local notes = state.vault:list_notes()
 
-        assert.list_size(notes, 2)
+        spec.assert_list_size(notes, 2)
     end)
 
-    it("not md items", function()
+    t.it("not md items", function()
         local file0 = (state.home / "note1.txt")
         local file1 = (state.home / "note2.txt")
         file0:touch()
@@ -355,11 +357,11 @@ describe("list", function()
 
         local notes = state.vault:list_notes()
 
-        assert.list_size(notes, 0)
+        spec.assert_list_size(notes, 0)
     end)
 end)
 
-describe("tags", function()
+t.describe("tags", function()
     local state = vault_fixture()
     local original_select = vim.ui.select
     local original_notify = vim.notify
@@ -375,13 +377,13 @@ describe("tags", function()
         vim.bo.filetype = "markdown"
     end
 
-    after_each(function()
+    t.after_each(function()
         vim.ui.select = original_select
         vim.notify = original_notify
         vim.cmd "enew!"
     end)
 
-    it("lists sorted unique tags across notes", function()
+    t.it("lists sorted unique tags across notes", function()
         create_note(
             "first.md",
             table.concat({
@@ -395,47 +397,50 @@ describe("tags", function()
 
         local tags = state.vault:list_tags()
 
-        assert.same({ "alpha", "beta", "work", "zeta" }, tags)
+        t.eq({ "alpha", "beta", "work", "zeta" }, tags)
     end)
 
-    it("lists and completes UTF-8 tags without numeric or code tags", function()
-        local note = create_note(
-            "unicode.md",
-            "Issue #123 uses `#inline` before #работа"
-        )
-        create_note("noise.md", "#123 `#inline`")
+    t.it(
+        "lists and completes UTF-8 tags without numeric or code tags",
+        function()
+            local note = create_note(
+                "unicode.md",
+                "Issue #123 uses `#inline` before #работа"
+            )
+            create_note("noise.md", "#123 `#inline`")
 
-        local tags = state.vault:list_tags()
-        local notes = state.vault:list_notes_with_tag "работа"
+            local tags = state.vault:list_tags()
+            local notes = state.vault:list_notes_with_tag "работа"
 
-        assert.same({ "работа" }, tags)
-        assert.same({ "#работа" }, state.vault:complete_tags "#р")
-        assert.same({}, state.vault:complete_tags "#1")
-        assert.list_size(notes, 1)
-        assert.file(notes[1], "unicode", note:path())
-    end)
+            t.eq({ "работа" }, tags)
+            t.eq({ "#работа" }, state.vault:complete_tags "#р")
+            t.eq({}, state.vault:complete_tags "#1")
+            spec.assert_list_size(notes, 1)
+            spec.assert_file(notes[1], "unicode", note:path())
+        end
+    )
 
-    it("lists notes with exact tag matches", function()
+    t.it("lists notes with exact tag matches", function()
         local first = create_note("first.md", "#work")
         create_note("second.md", "#workflow")
         local third = create_note("third.md", "#work #other")
 
         local notes = state.vault:list_notes_with_tag "work"
 
-        assert.list_size(notes, 2)
-        assert.file(notes[1], "first", first:path())
-        assert.file(notes[2], "third", third:path())
+        spec.assert_list_size(notes, 2)
+        spec.assert_file(notes[1], "first", first:path())
+        spec.assert_file(notes[2], "third", third:path())
     end)
 
-    it("returns no notes for unknown tag", function()
+    t.it("returns no notes for unknown tag", function()
         create_note("first.md", "#work")
 
         local notes = state.vault:list_notes_with_tag "missing"
 
-        assert.same({}, notes)
+        t.eq({}, notes)
     end)
 
-    it("notifies when no tags exist", function()
+    t.it("notifies when no tags exist", function()
         local notifications = {}
         vim.notify = function(message)
             notifications[#notifications + 1] = message
@@ -443,10 +448,10 @@ describe("tags", function()
 
         state.vault:find_tags()
 
-        assert.same({ "No tags found" }, notifications)
+        t.eq({ "No tags found" }, notifications)
     end)
 
-    it("selects a tag and opens a selected matching note", function()
+    t.it("selects a tag and opens a selected matching note", function()
         create_note("first.md", "#home")
         local work_note = create_note("second.md", "#work")
         create_note("third.md", "#work")
@@ -474,15 +479,15 @@ describe("tags", function()
 
         state.vault:find_tags()
 
-        assert.are.equal("Tags", calls[1].prompt)
-        assert.same({ "home", "work" }, calls[1].items)
-        assert.are.equal("#home", calls[1].first_label)
-        assert.are.equal("Notes tagged #work", calls[2].prompt)
-        assert.are.equal("second", calls[2].first_label)
-        assert.are.equal(work_note:path(), vim.api.nvim_buf_get_name(0))
+        t.eq("Tags", calls[1].prompt)
+        t.eq({ "home", "work" }, calls[1].items)
+        t.eq("#home", calls[1].first_label)
+        t.eq("Notes tagged #work", calls[2].prompt)
+        t.eq("second", calls[2].first_label)
+        t.eq(work_note:path(), vim.api.nvim_buf_get_name(0))
     end)
 
-    it("finds notes for a normalized tag argument", function()
+    t.it("finds notes for a normalized tag argument", function()
         local note = create_note("work.md", "#work")
         local calls = {}
 
@@ -497,12 +502,12 @@ describe("tags", function()
 
         state.vault:find_tag "#work"
 
-        assert.are.equal("Notes tagged #work", calls[1].prompt)
-        assert.are.equal("work", calls[1].first_label)
-        assert.are.equal(note:path(), vim.api.nvim_buf_get_name(0))
+        t.eq("Notes tagged #work", calls[1].prompt)
+        t.eq("work", calls[1].first_label)
+        t.eq(note:path(), vim.api.nvim_buf_get_name(0))
     end)
 
-    it("notifies when no tag argument is provided", function()
+    t.it("notifies when no tag argument is provided", function()
         local notifications = {}
         vim.notify = function(message)
             notifications[#notifications + 1] = message
@@ -510,10 +515,10 @@ describe("tags", function()
 
         state.vault:find_tag "#"
 
-        assert.same({ "No tag was provided" }, notifications)
+        t.eq({ "No tag was provided" }, notifications)
     end)
 
-    it("notifies when a tag argument has no matching notes", function()
+    t.it("notifies when a tag argument has no matching notes", function()
         local notifications = {}
         vim.notify = function(message)
             notifications[#notifications + 1] = message
@@ -521,10 +526,10 @@ describe("tags", function()
 
         state.vault:find_tag "missing"
 
-        assert.same({ "No notes found for tag #missing" }, notifications)
+        t.eq({ "No notes found for tag #missing" }, notifications)
     end)
 
-    it("finds notes for tag under cursor", function()
+    t.it("finds notes for tag under cursor", function()
         local note = create_note("current.md", "before #work after")
         create_note("other.md", "#work")
         local calls = {}
@@ -542,11 +547,11 @@ describe("tags", function()
 
         state.vault:find_tag_under_cursor()
 
-        assert.are.equal("Notes tagged #work", calls[1].prompt)
-        assert.list_size(calls[1].items, 2)
+        t.eq("Notes tagged #work", calls[1].prompt)
+        spec.assert_list_size(calls[1].items, 2)
     end)
 
-    it("notifies when no tag is under cursor", function()
+    t.it("notifies when no tag is under cursor", function()
         local note = create_note("current.md", "no tag here")
         local notifications = {}
         edit_note(note)
@@ -557,10 +562,10 @@ describe("tags", function()
 
         state.vault:find_tag_under_cursor()
 
-        assert.same({ "No tag was found under the cursor" }, notifications)
+        t.eq({ "No tag was found under the cursor" }, notifications)
     end)
 
-    it(
+    t.it(
         "notifies when selected tag has no matching notes after rescan",
         function()
             local note = create_note("first.md", "#stale")
@@ -576,12 +581,12 @@ describe("tags", function()
 
             state.vault:find_tags()
 
-            assert.same({ "No notes found for tag #stale" }, notifications)
+            t.eq({ "No notes found for tag #stale" }, notifications)
         end
     )
 end)
 
-describe("next link", function()
+t.describe("next link", function()
     local state = vault_fixture()
     local original_notify = vim.notify
 
@@ -594,30 +599,30 @@ describe("next link", function()
 
     local function wiki_col(line, name)
         local start_col = string.find(line, "[[" .. name, 1, true)
-        assert.is_not_nil(start_col)
+        t.neq(nil, start_col)
         return start_col + 1
     end
 
     local function markdown_col(line, label)
         local start_col = string.find(line, "[" .. label, 1, true)
-        assert.is_not_nil(start_col)
+        t.neq(nil, start_col)
         return start_col
     end
 
     local function url_col(line, url)
         local start_col = string.find(line, url, 1, true)
-        assert.is_not_nil(start_col)
+        t.neq(nil, start_col)
         return start_col - 1
     end
 
     local function assert_cursor(line, col)
         local cursor = vim.api.nvim_win_get_cursor(0)
 
-        assert.are.equal(line, cursor[1], "wrong cursor line")
-        assert.are.equal(col, cursor[2], "wrong cursor column")
+        t.eq(line, cursor[1], "wrong cursor line")
+        t.eq(col, cursor[2], "wrong cursor column")
     end
 
-    after_each(function()
+    t.after_each(function()
         vim.notify = original_notify
         local bufnr = vim.api.nvim_get_current_buf()
         vim.cmd "enew!"
@@ -626,7 +631,7 @@ describe("next link", function()
         end
     end)
 
-    it("moves forward through wiki links", function()
+    t.it("moves forward through wiki links", function()
         local lines = {
             "[markdown](note.md) before [[one]]",
             "then [[two]]",
@@ -641,7 +646,7 @@ describe("next link", function()
         assert_cursor(2, wiki_col(lines[2], "two"))
     end)
 
-    it("includes Markdown links when requested", function()
+    t.it("includes Markdown links when requested", function()
         local lines = {
             "[markdown](note.md) before [[one]]",
         }
@@ -653,7 +658,7 @@ describe("next link", function()
         assert_cursor(1, markdown_col(lines[1], "markdown"))
     end)
 
-    it("includes bare HTTP links when requested", function()
+    t.it("includes bare HTTP links when requested", function()
         local lines = {
             "see https://example.com before [[one]]",
         }
@@ -665,7 +670,7 @@ describe("next link", function()
         assert_cursor(1, url_col(lines[1], "https://example.com"))
     end)
 
-    it("includes a first-column bare HTTP link before later links", function()
+    t.it("includes a first-column bare HTTP link before later links", function()
         local lines = {
             "https://vk.com/ [[later]]",
         }
@@ -677,7 +682,7 @@ describe("next link", function()
         assert_cursor(1, url_col(lines[1], "https://vk.com/"))
     end)
 
-    it("reaches a second same-line link after a first-column URL", function()
+    t.it("reaches a second same-line link after a first-column URL", function()
         local lines = {
             "https://vk.com/ [[later]]",
         }
@@ -690,19 +695,22 @@ describe("next link", function()
         assert_cursor(1, wiki_col(lines[1], "later"))
     end)
 
-    it("counts through a first-column URL to a later same-line link", function()
-        local lines = {
-            "https://vk.com/ [[later]]",
-        }
-        edit_current_note(lines)
-        vim.api.nvim_win_set_cursor(0, { 1, 0 })
+    t.it(
+        "counts through a first-column URL to a later same-line link",
+        function()
+            local lines = {
+                "https://vk.com/ [[later]]",
+            }
+            edit_current_note(lines)
+            vim.api.nvim_win_set_cursor(0, { 1, 0 })
 
-        state.vault:next_link(2, true)
+            state.vault:next_link(2, true)
 
-        assert_cursor(1, wiki_col(lines[1], "later"))
-    end)
+            assert_cursor(1, wiki_col(lines[1], "later"))
+        end
+    )
 
-    it("lands inside labels of Markdown image syntax links", function()
+    t.it("lands inside labels of Markdown image syntax links", function()
         local lines = {
             "see ![link](https://vk.com/) before [[one]]",
         }
@@ -714,7 +722,7 @@ describe("next link", function()
         assert_cursor(1, markdown_col(lines[1], "link"))
     end)
 
-    it("moves backward and wraps around", function()
+    t.it("moves backward and wraps around", function()
         local lines = {
             "[[one]]",
             "[[two]]",
@@ -727,7 +735,7 @@ describe("next link", function()
         assert_cursor(2, wiki_col(lines[2], "two"))
     end)
 
-    it("supports counts", function()
+    t.it("supports counts", function()
         local lines = {
             "[[one]] [[two]] [[three]]",
         }
@@ -739,7 +747,7 @@ describe("next link", function()
         assert_cursor(1, wiki_col(lines[1], "two"))
     end)
 
-    it("notifies when no matching links exist", function()
+    t.it("notifies when no matching links exist", function()
         local notifications = {}
         vim.notify = function(message, level)
             notifications[#notifications + 1] = {
@@ -752,7 +760,7 @@ describe("next link", function()
 
         state.vault:next_link(1, false)
 
-        assert.same({
+        t.eq({
             {
                 level = nil,
                 message = "No links found",
@@ -762,7 +770,7 @@ describe("next link", function()
     end)
 end)
 
-describe("copy current note link", function()
+t.describe("copy current note link", function()
     local state = vault_fixture()
     local original_save_to_exchange_buffer
     local sibling_home_to_remove
@@ -772,11 +780,11 @@ describe("copy current note link", function()
         vim.bo.filetype = "markdown"
     end
 
-    before_each(function()
+    t.before_each(function()
         original_save_to_exchange_buffer = utils.save_to_exchange_buffer
     end)
 
-    after_each(function()
+    t.after_each(function()
         utils.save_to_exchange_buffer = original_save_to_exchange_buffer
         if sibling_home_to_remove then
             sibling_home_to_remove:rm()
@@ -785,16 +793,16 @@ describe("copy current note link", function()
         vim.cmd "enew!"
     end)
 
-    it("returns wiki link for current note", function()
+    t.it("returns wiki link for current note", function()
         local note = state.create_file "my note.md"
         edit_note(note)
 
         local link = state.vault:get_wiki_link_to_current_note()
 
-        assert.are.equal("[[my note]]", link)
+        t.eq("[[my note]]", link)
     end)
 
-    it("copies wiki link for current note", function()
+    t.it("copies wiki link for current note", function()
         local note = state.create_file "my note.md"
         local saved_link
         utils.save_to_exchange_buffer = function(link)
@@ -804,20 +812,20 @@ describe("copy current note link", function()
 
         state.vault:copy_wiki_link_to_current_note()
 
-        assert.are.equal("[[my note]]", saved_link)
+        t.eq("[[my note]]", saved_link)
     end)
 
-    it("does not return wiki link outside note buffers", function()
+    t.it("does not return wiki link outside note buffers", function()
         local note = state.create_file "my note.md"
         edit_note(note)
         vim.bo.filetype = "text"
 
         local link = state.vault:get_wiki_link_to_current_note()
 
-        assert.is_nil(link)
+        t.eq(nil, link)
     end)
 
-    it("does not return wiki link for sibling vault path", function()
+    t.it("does not return wiki link for sibling vault path", function()
         local sibling_home = Path:new(state.home:expand() .. "-old")
         sibling_home_to_remove = sibling_home
         local sibling_note_path = sibling_home / "my note.md"
@@ -827,11 +835,11 @@ describe("copy current note link", function()
 
         local link = state.vault:get_wiki_link_to_current_note()
 
-        assert.is_nil(link)
+        t.eq(nil, link)
     end)
 end)
 
-describe("move current note", function()
+t.describe("move current note", function()
     local state = vault_fixture()
     local original_select
     local original_notify
@@ -840,7 +848,7 @@ describe("move current note", function()
     local source_buf
     local destination
 
-    before_each(function()
+    t.before_each(function()
         vim.cmd "silent! %bwipeout!"
         original_select = vim.ui.select
         original_notify = vim.notify
@@ -860,20 +868,20 @@ describe("move current note", function()
         end
     end)
 
-    after_each(function()
+    t.after_each(function()
         vim.ui.select = original_select
         vim.notify = original_notify
         vim.cmd "silent! %bwipeout!"
     end)
 
     local function assert_source_preserved()
-        assert.are.equal("source content", source:read())
-        assert.are.equal(source_buf, vim.api.nvim_get_current_buf())
-        assert.is_true(vim.api.nvim_buf_is_loaded(source_buf))
-        assert.are.equal(source:path(), vim.api.nvim_buf_get_name(source_buf))
+        t.eq("source content", source:read())
+        t.eq(source_buf, vim.api.nvim_get_current_buf())
+        t.eq(true, vim.api.nvim_buf_is_loaded(source_buf))
+        t.eq(source:path(), vim.api.nvim_buf_get_name(source_buf))
     end
 
-    it(
+    t.it(
         "rejects an existing destination without changing either note",
         function()
             destination:write "destination content"
@@ -881,18 +889,18 @@ describe("move current note", function()
             state.vault:find_directory_and_move_current_note()
 
             assert_source_preserved()
-            assert.are.equal("destination content", destination:read())
-            assert.same(
+            t.eq("destination content", destination:read())
+            t.eq(
                 { "source content" },
                 vim.api.nvim_buf_get_lines(source_buf, 0, -1, false)
             )
-            assert.same({
+            t.eq({
                 "Destination already exists: " .. destination:path(),
             }, notifications)
         end
     )
 
-    it("preserves unsaved changes when the destination exists", function()
+    t.it("preserves unsaved changes when the destination exists", function()
         destination:write "destination content"
         vim.api.nvim_buf_set_lines(source_buf, 0, -1, false, {
             "unsaved content",
@@ -901,24 +909,24 @@ describe("move current note", function()
         state.vault:find_directory_and_move_current_note()
 
         assert_source_preserved()
-        assert.are.equal("destination content", destination:read())
-        assert.same(
+        t.eq("destination content", destination:read())
+        t.eq(
             { "unsaved content" },
             vim.api.nvim_buf_get_lines(source_buf, 0, -1, false)
         )
-        assert.is_true(vim.bo[source_buf].modified)
+        t.eq(true, vim.bo[source_buf].modified)
     end)
 
-    it("moves to an unused destination", function()
+    t.it("moves to an unused destination", function()
         state.vault:find_directory_and_move_current_note()
 
-        assert.is_false(source:exists())
-        assert.are.equal("source content", destination:read())
-        assert.are.equal(destination:path(), vim.api.nvim_buf_get_name(0))
-        assert.same({}, notifications)
+        t.eq(false, source:exists())
+        t.eq("source content", destination:read())
+        t.eq(destination:path(), vim.api.nvim_buf_get_name(0))
+        t.eq({}, notifications)
     end)
 
-    it("rejects moving into the current folder", function()
+    t.it("rejects moving into the current folder", function()
         vim.ui.select = function(_, _, callback)
             callback((state.home / "a"):expand())
         end
@@ -926,12 +934,12 @@ describe("move current note", function()
         state.vault:find_directory_and_move_current_note()
 
         assert_source_preserved()
-        assert.same({
+        t.eq({
             "Destination already exists: " .. source:path(),
         }, notifications)
     end)
 
-    it("preserves the source when selection is cancelled", function()
+    t.it("preserves the source when selection is cancelled", function()
         vim.ui.select = function(_, _, callback)
             callback(nil)
         end
@@ -939,12 +947,12 @@ describe("move current note", function()
         state.vault:find_directory_and_move_current_note()
 
         assert_source_preserved()
-        assert.is_false(destination:exists())
-        assert.same({}, notifications)
+        t.eq(false, destination:exists())
+        t.eq({}, notifications)
     end)
 end)
 
-describe("rename current note", function()
+t.describe("rename current note", function()
     local state = vault_fixture()
     local original_input
     local original_notify
@@ -954,7 +962,7 @@ describe("rename current note", function()
     local source_buf
     local destination
 
-    before_each(function()
+    t.before_each(function()
         vim.cmd "silent! %bwipeout!"
         original_input = vim.fn.input
         original_notify = vim.notify
@@ -974,7 +982,7 @@ describe("rename current note", function()
         destination = File:new(state.home / "new test.md")
     end)
 
-    after_each(function()
+    t.after_each(function()
         vim.fn.input = original_input
         vim.notify = original_notify
         vim.o.hidden = original_hidden
@@ -982,17 +990,14 @@ describe("rename current note", function()
     end)
 
     local function assert_renamed_buffer()
-        assert.are.equal(source_buf, vim.api.nvim_get_current_buf())
-        assert.are.equal(
-            destination:path(),
-            vim.api.nvim_buf_get_name(source_buf)
-        )
-        assert.is_false(source:exists())
-        assert.is_true(destination:exists())
+        t.eq(source_buf, vim.api.nvim_get_current_buf())
+        t.eq(destination:path(), vim.api.nvim_buf_get_name(source_buf))
+        t.eq(false, source:exists())
+        t.eq(true, destination:exists())
     end
 
     for _, hidden in ipairs { true, false } do
-        it(
+        t.it(
             "preserves edits through write with hidden=" .. tostring(hidden),
             function()
                 vim.o.hidden = hidden
@@ -1002,49 +1007,46 @@ describe("rename current note", function()
                 state.vault:rename_current_note()
 
                 assert_renamed_buffer()
-                assert.same(
+                t.eq(
                     lines,
                     vim.api.nvim_buf_get_lines(source_buf, 0, -1, false)
                 )
-                assert.is_true(vim.bo[source_buf].modified)
-                assert.are.equal("saved text\n", destination:read())
+                t.eq(true, vim.bo[source_buf].modified)
+                t.eq("saved text\n", destination:read())
                 vim.cmd "write"
-                assert.are.equal(
-                    "saved text\nunsaved edit\n",
-                    destination:read()
-                )
-                assert.is_false(source:exists())
+                t.eq("saved text\nunsaved edit\n", destination:read())
+                t.eq(false, source:exists())
             end
         )
     end
 
-    it("keeps the original unmodified buffer", function()
+    t.it("keeps the original unmodified buffer", function()
         state.vault:rename_current_note()
 
         assert_renamed_buffer()
-        assert.same(
+        t.eq(
             { "saved text" },
             vim.api.nvim_buf_get_lines(source_buf, 0, -1, false)
         )
-        assert.is_false(vim.bo[source_buf].modified)
+        t.eq(false, vim.bo[source_buf].modified)
     end)
 
-    it("keeps saved self links unmodified after rename", function()
+    t.it("keeps saved self links unmodified after rename", function()
         source:write "[[test]]\n"
         vim.cmd "edit!"
 
         state.vault:rename_current_note()
 
         assert_renamed_buffer()
-        assert.same(
+        t.eq(
             { "[[new test]]" },
             vim.api.nvim_buf_get_lines(source_buf, 0, -1, false)
         )
-        assert.are.equal("[[new test]]\n", destination:read())
-        assert.is_false(vim.bo[source_buf].modified)
+        t.eq("[[new test]]\n", destination:read())
+        t.eq(false, vim.bo[source_buf].modified)
     end)
 
-    it("updates saved and unsaved self links through write", function()
+    t.it("updates saved and unsaved self links through write", function()
         source:write "[[test]]\n"
         vim.cmd "edit!"
         vim.api.nvim_buf_set_lines(source_buf, 1, -1, false, {
@@ -1054,23 +1056,23 @@ describe("rename current note", function()
         state.vault:rename_current_note()
 
         assert_renamed_buffer()
-        assert.same({
+        t.eq({
             "[[new test]]",
             "unsaved [[new test|alias]] and [[new test#header]]",
         }, vim.api.nvim_buf_get_lines(source_buf, 0, -1, false))
-        assert.is_true(vim.bo[source_buf].modified)
-        assert.are.equal("[[new test]]\n", destination:read())
+        t.eq(true, vim.bo[source_buf].modified)
+        t.eq("[[new test]]\n", destination:read())
         vim.cmd "write"
-        assert.are.equal(
+        t.eq(
             "[[new test]]\nunsaved [[new test|alias]] and [[new test#header]]\n",
             destination:read()
         )
-        assert.is_false(source:exists())
+        t.eq(false, source:exists())
     end)
 
     for _, api in ipairs { "command", "rename" } do
         for _, modified in ipairs { true, false } do
-            it(
+            t.it(
                 "updates loaded backlinks via "
                     .. api
                     .. " modified="
@@ -1100,75 +1102,75 @@ describe("rename current note", function()
                         expected[#expected + 1] =
                             "unsaved text [[new test#extra|label]]"
                     end
-                    assert.same(
+                    t.eq(
                         expected,
                         vim.api.nvim_buf_get_lines(buf, 0, -1, false)
                     )
-                    assert.are.equal(modified, vim.bo[buf].modified)
-                    assert.are.equal(expected[1] .. "\n", backlink:read())
+                    t.eq(modified, vim.bo[buf].modified)
+                    t.eq(expected[1] .. "\n", backlink:read())
                     vim.api.nvim_buf_call(buf, function()
                         vim.cmd "write"
                     end)
-                    assert.are.equal(
-                        table.concat(expected, "\n") .. "\n",
-                        backlink:read()
-                    )
+                    t.eq(table.concat(expected, "\n") .. "\n", backlink:read())
                 end
             )
         end
     end
 
-    it("migrates buffer-only links without restoring deleted links", function()
-        local added = state.create_file "added.md"
-        added:write "saved text\n"
-        local removed = state.create_file "removed.md"
-        removed:write "[[test]]\n"
-        local added_buf = vim.fn.bufadd(added:path())
-        local removed_buf = vim.fn.bufadd(removed:path())
-        vim.fn.bufload(added_buf)
-        vim.fn.bufload(removed_buf)
-        vim.api.nvim_buf_set_lines(
-            added_buf,
-            1,
-            -1,
-            false,
-            { "[[test|label]] [[test#heading]]" }
-        )
-        vim.api.nvim_buf_set_lines(
-            removed_buf,
-            0,
-            -1,
-            false,
-            { "link removed" }
-        )
+    t.it(
+        "migrates buffer-only links without restoring deleted links",
+        function()
+            local added = state.create_file "added.md"
+            added:write "saved text\n"
+            local removed = state.create_file "removed.md"
+            removed:write "[[test]]\n"
+            local added_buf = vim.fn.bufadd(added:path())
+            local removed_buf = vim.fn.bufadd(removed:path())
+            vim.fn.bufload(added_buf)
+            vim.fn.bufload(removed_buf)
+            vim.api.nvim_buf_set_lines(
+                added_buf,
+                1,
+                -1,
+                false,
+                { "[[test|label]] [[test#heading]]" }
+            )
+            vim.api.nvim_buf_set_lines(
+                removed_buf,
+                0,
+                -1,
+                false,
+                { "link removed" }
+            )
 
-        state.vault:rename_current_note()
+            state.vault:rename_current_note()
 
-        assert.same(
-            { "saved text", "[[new test|label]] [[new test#heading]]" },
-            vim.api.nvim_buf_get_lines(added_buf, 0, -1, false)
-        )
-        assert.same(
-            { "link removed" },
-            vim.api.nvim_buf_get_lines(removed_buf, 0, -1, false)
-        )
-        assert.is_true(vim.bo[added_buf].modified)
-        assert.is_true(vim.bo[removed_buf].modified)
-        assert.are.equal("saved text\n", added:read())
-        assert.are.equal("[[new test]]\n", removed:read())
-        for _, buf in ipairs { added_buf, removed_buf } do
-            vim.api.nvim_buf_call(buf, function()
-                vim.cmd "write"
-            end)
+            t.eq(
+                { "saved text", "[[new test|label]] [[new test#heading]]" },
+                vim.api.nvim_buf_get_lines(added_buf, 0, -1, false)
+            )
+            t.eq(
+                { "link removed" },
+                vim.api.nvim_buf_get_lines(removed_buf, 0, -1, false)
+            )
+            t.eq(true, vim.bo[added_buf].modified)
+            t.eq(true, vim.bo[removed_buf].modified)
+            t.eq("saved text\n", added:read())
+            t.eq("[[new test]]\n", removed:read())
+            for _, buf in ipairs { added_buf, removed_buf } do
+                vim.api.nvim_buf_call(buf, function()
+                    vim.cmd "write"
+                end)
+            end
+            t.eq(
+                "saved text\n[[new test|label]] [[new test#heading]]\n",
+                added:read()
+            )
+            t.eq("link removed\n", removed:read())
         end
-        assert.are.equal(
-            "saved text\n[[new test|label]] [[new test#heading]]\n",
-            added:read()
-        )
-        assert.are.equal("link removed\n", removed:read())
-    end)
+    )
 
-    it("rejects nonmodifiable backlinks before any mutation", function()
+    t.it("rejects nonmodifiable backlinks before any mutation", function()
         local backlink = state.create_file "backlink.md"
         backlink:write "[[test]]\n"
         local buf = vim.fn.bufadd(backlink:path())
@@ -1178,29 +1180,32 @@ describe("rename current note", function()
 
         state.vault:rename_current_note()
 
-        assert.is_true(source:exists())
-        assert.is_false(destination:exists())
-        assert.are.equal("[[test]]\n", backlink:read())
-        assert.same(
+        t.eq(true, source:exists())
+        t.eq(false, destination:exists())
+        t.eq("[[test]]\n", backlink:read())
+        t.eq(
             { "[[test]]", "unsaved text" },
             vim.api.nvim_buf_get_lines(buf, 0, -1, false)
         )
-        assert.is_true(vim.bo[buf].modified)
-        assert.are.equal(source:path(), vim.api.nvim_buf_get_name(source_buf))
-        assert.are.equal(1, #notifications)
+        t.eq(true, vim.bo[buf].modified)
+        t.eq(source:path(), vim.api.nvim_buf_get_name(source_buf))
+        t.eq(1, #notifications)
         assert(notifications[1]:find("not modifiable", 1, true))
     end)
 
-    it("allows a destination that partially matches another buffer", function()
-        vim.fn.bufadd(destination:path() .. ".bak")
+    t.it(
+        "allows a destination that partially matches another buffer",
+        function()
+            vim.fn.bufadd(destination:path() .. ".bak")
 
-        state.vault:rename_current_note()
+            state.vault:rename_current_note()
 
-        assert_renamed_buffer()
-    end)
+            assert_renamed_buffer()
+        end
+    )
 
     for _, conflict in ipairs { "file", "buffer", "buffer with brackets" } do
-        it(
+        t.it(
             "rejects a destination " .. conflict .. " before mutation",
             function()
                 local other_buf
@@ -1240,61 +1245,58 @@ describe("rename current note", function()
 
                 state.vault:rename_current_note()
 
-                assert.are.equal(source_buf, vim.api.nvim_get_current_buf())
-                assert.are.equal(
-                    source:path(),
-                    vim.api.nvim_buf_get_name(source_buf)
-                )
-                assert.same(
+                t.eq(source_buf, vim.api.nvim_get_current_buf())
+                t.eq(source:path(), vim.api.nvim_buf_get_name(source_buf))
+                t.eq(
                     { "unsaved edit" },
                     vim.api.nvim_buf_get_lines(source_buf, 0, -1, false)
                 )
-                assert.is_true(vim.bo[source_buf].modified)
-                assert.are.equal("saved text\n", source:read())
-                assert.are.equal("[[test]]", backlink:read())
-                assert.same(
+                t.eq(true, vim.bo[source_buf].modified)
+                t.eq("saved text\n", source:read())
+                t.eq("[[test]]", backlink:read())
+                t.eq(
                     { "[[test]]", "unsaved [[test|label]]" },
                     vim.api.nvim_buf_get_lines(backlink_buf, 0, -1, false)
                 )
-                assert.is_true(vim.bo[backlink_buf].modified)
-                assert.are.equal(1, #notifications)
+                t.eq(true, vim.bo[backlink_buf].modified)
+                t.eq(1, #notifications)
                 if other_buf then
-                    assert.is_false(destination:exists())
-                    assert.same(
+                    t.eq(false, destination:exists())
+                    t.eq(
                         { "other edits" },
                         vim.api.nvim_buf_get_lines(other_buf, 0, -1, false)
                     )
-                    assert.is_true(vim.bo[other_buf].modified)
+                    t.eq(true, vim.bo[other_buf].modified)
                 else
-                    assert.are.equal("destination content", destination:read())
+                    t.eq("destination content", destination:read())
                 end
             end
         )
     end
 end)
 
-describe("rename", function()
+t.describe("rename", function()
     local state = vault_fixture()
 
-    it("file not exist", function()
+    t.it("file not exist", function()
         local renamed_note = state.vault:rename("test", "new test")
-        assert.is_nil(renamed_note, "no note to rename should be found")
+        t.eq(nil, renamed_note, "no note to rename should be found")
     end)
 
-    it("file renamed", function()
+    t.it("file renamed", function()
         state.create_file "test.md"
 
         local renamed = state.vault:rename("test", "new test")
 
         assert(renamed, "file should be found")
-        assert.file(
+        spec.assert_file(
             renamed,
             "new test",
             vim.fn.resolve((state.home / "new test.md"):expand())
         )
     end)
 
-    it("does not overwrite existing note", function()
+    t.it("does not overwrite existing note", function()
         local old_note = state.create_file "test.md"
         local existing_note = state.create_file "new test.md"
         old_note:write("old content", "w")
@@ -1304,27 +1306,27 @@ describe("rename", function()
 
         local renamed = state.vault:rename("test", "new test")
 
-        assert.is_nil(renamed)
-        assert.are.equal("old content", old_note:read())
-        assert.are.equal("existing content", existing_note:read())
-        assert.are.equal("[[test]]", note_with_link_path:read())
+        t.eq(nil, renamed)
+        t.eq("old content", old_note:read())
+        t.eq("existing content", existing_note:read())
+        t.eq("[[test]]", note_with_link_path:read())
     end)
 
-    it("simple link renamed", function()
+    t.it("simple link renamed", function()
         state.create_file "test.md"
         local note_with_link_path = state.create_file "note-with-link.md"
         note_with_link_path:write("This s a link to test.md [[test]].", "w")
 
         state.vault:rename("test", "new test")
 
-        assert.is.equal(
+        t.eq(
             "This s a link to test.md [[new test]].",
             note_with_link_path:read(),
             "index should not be null"
         )
     end)
 
-    it("regex-like (with magic characters) link renamed", function()
+    t.it("regex-like (with magic characters) link renamed", function()
         state.create_file "2022-01-01 something.md"
         local note_with_link_path = state.create_file "note-with-link.md"
         note_with_link_path:write(
@@ -1334,14 +1336,14 @@ describe("rename", function()
 
         state.vault:rename("2022-01-01 something", "new test")
 
-        assert.is.equal(
+        t.eq(
             "This s a link to test.md [[new test]].",
             note_with_link_path:read(),
             "index should not be null"
         )
     end)
 
-    it("alias link renamed", function()
+    t.it("alias link renamed", function()
         state.create_file "test.md"
         local note_with_link_path = state.create_file "note-with-link.md"
         note_with_link_path:write(
@@ -1351,14 +1353,14 @@ describe("rename", function()
 
         state.vault:rename("test", "new test")
 
-        assert.is.equal(
+        t.eq(
             "This s a link to test.md [[new test|alias]].",
             note_with_link_path:read(),
             "index should not be null"
         )
     end)
 
-    it("header link renamed", function()
+    t.it("header link renamed", function()
         state.create_file "test.md"
         local note_with_link_path = state.create_file "note-with-link.md"
         note_with_link_path:write(
@@ -1368,14 +1370,14 @@ describe("rename", function()
 
         state.vault:rename("test", "new test")
 
-        assert.is.equal(
+        t.eq(
             "This s a link to test.md [[new test#header]].",
             note_with_link_path:read(),
             "index should not be null"
         )
     end)
 
-    it("preserves percent signs in renamed links", function()
+    t.it("preserves percent signs in renamed links", function()
         state.create_file "test.md"
         local simple_link_path = state.create_file "simple-link.md"
         local alias_link_path = state.create_file "alias-link.md"
@@ -1386,25 +1388,25 @@ describe("rename", function()
 
         state.vault:rename("test", "100% done")
 
-        assert.are.equal("[[100% done]]", simple_link_path:read())
-        assert.are.equal("[[100% done|alias]]", alias_link_path:read())
-        assert.are.equal("[[100% done#header]]", header_link_path:read())
+        t.eq("[[100% done]]", simple_link_path:read())
+        t.eq("[[100% done|alias]]", alias_link_path:read())
+        t.eq("[[100% done#header]]", header_link_path:read())
     end)
 end)
 
-describe("open random note", function()
+t.describe("open random note", function()
     local state = vault_fixture()
     local original_notify
 
-    before_each(function()
+    t.before_each(function()
         original_notify = vim.notify
     end)
 
-    after_each(function()
+    t.after_each(function()
         vim.notify = original_notify
     end)
 
-    it("notifies when vault is empty", function()
+    t.it("notifies when vault is empty", function()
         local notifications = {}
         vim.notify = function(message)
             notifications[#notifications + 1] = message
@@ -1412,22 +1414,22 @@ describe("open random note", function()
 
         state.vault:open_random_note()
 
-        assert.same({ "No notes found" }, notifications)
+        t.eq({ "No notes found" }, notifications)
     end)
 end)
 
-describe("open note", function()
+t.describe("open note", function()
     local state = vault_fixture()
 
-    after_each(function()
+    t.after_each(function()
         vim.cmd "enew!"
     end)
 
-    it("opens paths with Ex metacharacters", function()
+    t.it("opens paths with Ex metacharacters", function()
         local note = state.create_file "note|suffix.md"
 
         state.vault:open_note "note|suffix"
 
-        assert.are.equal(note:path(), vim.api.nvim_buf_get_name(0))
+        t.eq(note:path(), vim.api.nvim_buf_get_name(0))
     end)
 end)

@@ -1,3 +1,5 @@
+local t = require "test.testutil"
+require("test.helpers").configure()
 local Calendar = require "obs.calendar"
 
 local calendars = {}
@@ -61,8 +63,8 @@ local function contains(values, value)
     return false
 end
 
-describe("calendar", function()
-    after_each(function()
+t.describe("calendar", function()
+    t.after_each(function()
         for _, calendar in ipairs(calendars) do
             if calendar then
                 calendar:close()
@@ -72,7 +74,7 @@ describe("calendar", function()
         vim.notify = original_notify
     end)
 
-    it("renders requested month", function()
+    t.it("renders requested month", function()
         local calendar = open_calendar(
             make_vault {
                 parsed_date = "2024-02-14",
@@ -80,11 +82,11 @@ describe("calendar", function()
             "today"
         )
 
-        assert.are.equal("today", calendar._vault.parsed_query)
-        assert.truthy(lines(calendar)[1]:find("February 2024", 1, true))
+        t.eq("today", calendar._vault.parsed_query)
+        assert(lines(calendar)[1]:find("February 2024", 1, true))
     end)
 
-    it("renders aligned day cells and marks existing notes", function()
+    t.it("renders aligned day cells and marks existing notes", function()
         local calendar = open_calendar(make_vault {
             daily_dates = {
                 "2024-02-01",
@@ -95,22 +97,22 @@ describe("calendar", function()
         local rendered_lines = lines(calendar)
 
         for i = 1, 8 do
-            assert.are.equal(30, #rendered_lines[i])
+            t.eq(30, #rendered_lines[i])
         end
         for i = 2, 8 do
-            assert.are.equal(27, #rendered_lines[i]:sub(4))
+            t.eq(27, #rendered_lines[i]:sub(4))
         end
 
-        assert.are.equal("Wk Mo  Tu  We  Th  Fr  Sa  Su ", rendered_lines[2])
-        assert.are.equal("05 ", rendered_lines[3]:sub(1, 3))
-        assert.are.equal("07 ", rendered_lines[5]:sub(1, 3))
-        assert.are.equal(16, rendered_lines[3]:find(" 1*", 1, true))
-        assert.truthy(rendered_lines[3]:find(" 2 ", 1, true))
-        assert.are.equal(4, rendered_lines[5]:find("12*", 1, true))
-        assert.truthy(rendered_lines[5]:find("13 ", 1, true))
+        t.eq("Wk Mo  Tu  We  Th  Fr  Sa  Su ", rendered_lines[2])
+        t.eq("05 ", rendered_lines[3]:sub(1, 3))
+        t.eq("07 ", rendered_lines[5]:sub(1, 3))
+        t.eq(16, rendered_lines[3]:find(" 1*", 1, true))
+        assert(rendered_lines[3]:find(" 2 ", 1, true))
+        t.eq(4, rendered_lines[5]:find("12*", 1, true))
+        assert(rendered_lines[5]:find("13 ", 1, true))
     end)
 
-    it("marks existing weekly notes in the week column", function()
+    t.it("marks existing weekly notes in the week column", function()
         local calendar = open_calendar(make_vault {
             parsed_date = "2024-02-14",
             weekly_dates = {
@@ -120,14 +122,14 @@ describe("calendar", function()
         })
         local rendered_lines = lines(calendar)
 
-        assert.are.equal("05*", rendered_lines[3]:sub(1, 3))
-        assert.are.equal("06 ", rendered_lines[4]:sub(1, 3))
-        assert.are.equal("07*", rendered_lines[5]:sub(1, 3))
-        assert.are.equal(16, rendered_lines[3]:find(" 1 ", 1, true))
-        assert.are.equal(30, #rendered_lines[3])
+        t.eq("05*", rendered_lines[3]:sub(1, 3))
+        t.eq("06 ", rendered_lines[4]:sub(1, 3))
+        t.eq("07*", rendered_lines[5]:sub(1, 3))
+        t.eq(16, rendered_lines[3]:find(" 1 ", 1, true))
+        t.eq(30, #rendered_lines[3])
     end)
 
-    it("renders ISO week markers across year boundaries", function()
+    t.it("renders ISO week markers across year boundaries", function()
         local calendar = open_calendar(make_vault {
             parsed_date = "2021-01-01",
             weekly_dates = {
@@ -136,46 +138,46 @@ describe("calendar", function()
         })
         local rendered_lines = lines(calendar)
 
-        assert.are.equal("53*", rendered_lines[3]:sub(1, 3))
-        assert.are.equal("01 ", rendered_lines[4]:sub(1, 3))
+        t.eq("53*", rendered_lines[3]:sub(1, 3))
+        t.eq("01 ", rendered_lines[4]:sub(1, 3))
     end)
 
-    it("moves between months and clamps selected day", function()
+    t.it("moves between months and clamps selected day", function()
         local calendar = open_calendar(make_vault {
             parsed_date = "2024-01-31",
         })
 
         calendar:move_months(1)
 
-        assert.are.equal("2024-02-29", calendar:selected_date())
-        assert.truthy(lines(calendar)[1]:find("February 2024", 1, true))
+        t.eq("2024-02-29", calendar:selected_date())
+        assert(lines(calendar)[1]:find("February 2024", 1, true))
 
         calendar:move_months(-1)
 
-        assert.are.equal("2024-01-29", calendar:selected_date())
-        assert.truthy(lines(calendar)[1]:find("January 2024", 1, true))
+        t.eq("2024-01-29", calendar:selected_date())
+        assert(lines(calendar)[1]:find("January 2024", 1, true))
     end)
 
-    it("toggles mapping help", function()
+    t.it("toggles mapping help", function()
         local calendar = open_calendar(make_vault {
             parsed_date = "2024-02-14",
         })
 
-        assert.is_false(contains(lines(calendar), "? mappings"))
+        t.eq(false, contains(lines(calendar), "? mappings"))
 
         calendar:toggle_help()
 
-        assert.is_true(contains(lines(calendar), "? mappings"))
-        assert.is_true(contains(lines(calendar), "h/l day    j/k week"))
-        assert.is_true(contains(lines(calendar), "J/K month  <CR> open"))
-        assert.is_true(contains(lines(calendar), "w weekly   q/Esc close"))
+        t.eq(true, contains(lines(calendar), "? mappings"))
+        t.eq(true, contains(lines(calendar), "h/l day    j/k week"))
+        t.eq(true, contains(lines(calendar), "J/K month  <CR> open"))
+        t.eq(true, contains(lines(calendar), "w weekly   q/Esc close"))
 
         calendar:toggle_help()
 
-        assert.is_false(contains(lines(calendar), "? mappings"))
+        t.eq(false, contains(lines(calendar), "? mappings"))
     end)
 
-    it("maps month navigation and help keys", function()
+    t.it("maps month navigation and help keys", function()
         local calendar = open_calendar(make_vault {
             parsed_date = "2024-02-14",
         })
@@ -186,13 +188,13 @@ describe("calendar", function()
             lhs[#lhs + 1] = mapping.lhs
         end
 
-        assert.is_true(contains(lhs, "J"))
-        assert.is_true(contains(lhs, "K"))
-        assert.is_true(contains(lhs, "w"))
-        assert.is_true(contains(lhs, "?"))
+        t.eq(true, contains(lhs, "J"))
+        t.eq(true, contains(lhs, "K"))
+        t.eq(true, contains(lhs, "w"))
+        t.eq(true, contains(lhs, "?"))
     end)
 
-    it("opens selected date through the vault", function()
+    t.it("opens selected date through the vault", function()
         local vault = make_vault {
             parsed_date = "2024-02-14",
         }
@@ -201,30 +203,30 @@ describe("calendar", function()
         calendar:move_days(1)
         calendar:open_selected()
 
-        assert.are.equal("2024-02-15", vault.opened_date)
+        t.eq("2024-02-15", vault.opened_date)
     end)
 
-    it("passes base date through to the vault", function()
+    t.it("passes base date through to the vault", function()
         local vault = make_vault {
             parsed_date = "2024-02-14",
         }
         open_calendar(vault, "in 5 days", "2024-02-14")
 
-        assert.are.equal("in 5 days", vault.parsed_query)
-        assert.are.equal("2024-02-14", vault.parsed_base)
+        t.eq("in 5 days", vault.parsed_query)
+        t.eq("2024-02-14", vault.parsed_base)
     end)
 
-    it("opens on the base date when no query is given", function()
+    t.it("opens on the base date when no query is given", function()
         local calendar = open_calendar(
             make_vault { parsed_date = "2024-02-14" },
             "",
             "2024-02-14"
         )
 
-        assert.are.equal("2024-02-14", calendar:selected_date())
+        t.eq("2024-02-14", calendar:selected_date())
     end)
 
-    it("opens selected row weekly note through the vault", function()
+    t.it("opens selected row weekly note through the vault", function()
         local vault = make_vault {
             parsed_date = "2024-02-14",
         }
@@ -232,10 +234,10 @@ describe("calendar", function()
 
         calendar:open_selected_week()
 
-        assert.are.equal("2024-W07", vault.opened_week)
+        t.eq("2024-W07", vault.opened_week)
     end)
 
-    it("opens selected row weekly note across year boundaries", function()
+    t.it("opens selected row weekly note across year boundaries", function()
         local vault = make_vault {
             parsed_date = "2021-01-01",
         }
@@ -243,22 +245,22 @@ describe("calendar", function()
 
         calendar:open_selected_week()
 
-        assert.are.equal("2020-W53", vault.opened_week)
+        t.eq("2020-W53", vault.opened_week)
     end)
 
-    it("keeps j and k moving by one week", function()
+    t.it("keeps j and k moving by one week", function()
         local calendar = open_calendar(make_vault {
             parsed_date = "2024-02-14",
         })
 
         vim.api.nvim_feedkeys("j", "x", false)
-        assert.are.equal("2024-02-21", calendar:selected_date())
+        t.eq("2024-02-21", calendar:selected_date())
 
         vim.api.nvim_feedkeys("k", "x", false)
-        assert.are.equal("2024-02-14", calendar:selected_date())
+        t.eq("2024-02-14", calendar:selected_date())
     end)
 
-    it("warns and does not open for invalid initial date", function()
+    t.it("warns and does not open for invalid initial date", function()
         local notifications = {}
         local vault = make_vault {}
         vim.notify = function(message)
@@ -267,13 +269,13 @@ describe("calendar", function()
 
         local calendar = Calendar.open(vault, "last friday")
 
-        assert.is_nil(calendar)
-        assert.same({
+        t.eq(nil, calendar)
+        t.eq({
             "Invalid daily note date: last friday",
         }, notifications)
     end)
 
-    it("warns and does not open for custom daily filenames", function()
+    t.it("warns and does not open for custom daily filenames", function()
         local notifications = {}
         local vault = make_vault {
             parsed_date = "daily-2024-02-14",
@@ -287,8 +289,8 @@ describe("calendar", function()
 
         local calendar = Calendar.open(vault, "")
 
-        assert.is_nil(calendar)
-        assert.same({
+        t.eq(nil, calendar)
+        t.eq({
             {
                 level = vim.log.levels.WARN,
                 message = "ObsNvimDailyNote!: calendar requires YYYY-MM-DD daily filenames, got daily-2024-02-14.",

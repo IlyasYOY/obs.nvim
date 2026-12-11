@@ -39,7 +39,7 @@ luac.out
 *.x86_64
 *.hex
 
-.tests/
+.deps/
 .test-home/
 .test-work/
 .test-deps/

@@ -24,7 +24,7 @@ jobs:
       - name: Install system dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends lua5.1 luarocks neovim
+          sudo apt-get install -y --no-install-recommends lua5.1 luarocks
       - name: Install Luacheck
         run: sudo luarocks install luacheck 1.2.0-1
       - name: Install StyLua
@@ -36,13 +36,12 @@ jobs:
       - name: Lint
         run: make lint
       - name: Check Vim help
-        run: make help-check
+        run: make help-check NVIM_VERSION=v0.13.0
 
   test:
     name: Test ${{ matrix.os }} / Neovim ${{ matrix.nvim_version }}
     needs: lint
     runs-on: ${{ matrix.os }}
-    continue-on-error: ${{ matrix.experimental }}
     strategy:
       fail-fast: false
       matrix:
@@ -50,25 +49,16 @@ jobs:
           - ubuntu-latest
           - macos-latest
         nvim_version:
-          - v0.11.7
-          - v0.12.5
-        experimental:
-          - false
-        include:
-          - os: ubuntu-latest
-            nvim_version: nightly
-            experimental: true
-          - os: macos-latest
-            nvim_version: nightly
-            experimental: true
+          - v0.13.0
     steps:
       - name: Checkout
         uses: actions/checkout@v6
       - name: Restore stable Neovim cache
-        if: ${{ !matrix.experimental }}
         uses: actions/cache@v5
         with:
-          path: .test-deps
-          key: ${{ runner.os }}-${{ runner.arch }}-nvim-${{ matrix.nvim_version }}-${{ hashFiles('Makefile') }}
+          path: |
+            .test-deps
+            .deps/neovim
+          key: ${{ runner.os }}-${{ runner.arch }}-nvim-${{ matrix.nvim_version }}-${{ hashFiles('Makefile', 'mk/neovim-plugin-test.mk') }}
       - name: Test
         run: make test NVIM_VERSION=${{ matrix.nvim_version }}
